@@ -1,130 +1,133 @@
 # DIARIO.md
 
-# Laboratorio Jenkins CI/CD para Backend Node.js
+# Implementación de un Pipeline CI/CD con Jenkins y Node.js
 
 ## Introducción
 
-En esta práctica se ha configurado un flujo de integración y despliegue continuo (CI/CD) utilizando Jenkins sobre un proyecto backend desarrollado en Node.js. El objetivo principal ha sido automatizar el proceso de instalación de dependencias, validación del código, ejecución de pruebas y construcción del proyecto mediante un fichero `Jenkinsfile` integrado en un repositorio GitHub y ejecutado desde un proyecto MultiBranch Pipeline en Jenkins.
+Durante esta práctica se ha montado un entorno básico de integración continua utilizando Jenkins sobre una aplicación backend desarrollada con Node.js. El objetivo principal ha sido automatizar distintas tareas habituales del desarrollo: instalación de dependencias, validación del código, ejecución de pruebas y generación de la build final mediante un pipeline definido en un fichero `Jenkinsfile`.
+
+Todo el proceso se ha apoyado en GitHub como repositorio remoto y en Jenkins ejecutándose mediante contenedores Docker.
 
 ---
 
-# Paso 1: Preparación del Repositorio en GitHub
+# 1. Publicación del proyecto en GitHub
 
-El primer paso consistió en subir el contenido del directorio `backend` a un repositorio público de GitHub para permitir que Jenkins pudiera acceder al código fuente mediante HTTP.
+Antes de configurar Jenkins fue necesario subir el proyecto backend a un repositorio remoto de GitHub para que pudiera ser clonado automáticamente desde Jenkins.
 
-## Inicialización del repositorio local
+## Inicialización del repositorio Git
 
-Desde la terminal situada en la carpeta `backend` se ejecutó el siguiente comando:
+Situándose dentro de la carpeta `backend`, se ejecutó:
 
 ```bash
 git init
 ```
 
-Con este comando se inicializó un nuevo repositorio Git local.
+Con esto se creó el repositorio local.
 
-## Añadir archivos y realizar el primer commit
+---
 
-Posteriormente se añadieron todos los archivos al área de preparación y se creó el primer commit:
+## Preparación del primer commit
+
+A continuación se añadieron todos los archivos y se creó el commit inicial:
 
 ```bash
 git add .
-git commit -m "Initial backend commit"
+git commit -m "Primer commit del backend"
 ```
 
-## Creación del repositorio remoto en GitHub
+---
 
-A continuación, se creó un repositorio público en GitHub desde la interfaz web.
+## Creación del repositorio remoto
 
-## Configuración del repositorio remoto
+Desde GitHub se creó un nuevo repositorio público.
 
-Una vez creado el repositorio, se vinculó el repositorio local con GitHub mediante:
+Posteriormente se enlazó el repositorio local con el remoto:
 
 ```bash
-git remote add origin <URL_DE_TU_REPOSITORIO>
+git remote add origin <URL_REPOSITORIO>
 ```
 
-## Subida del proyecto a GitHub
-
-Finalmente, se subieron todos los cambios al repositorio remoto:
+Finalmente se subió el contenido:
 
 ```bash
 git push -u origin main
 ```
 
-De esta forma, el código fuente quedó accesible públicamente para Jenkins.
+Con esto el proyecto quedó disponible online para Jenkins.
 
 ---
 
-# Paso 2: Creación del archivo Jenkinsfile
+# 2. Creación del Jenkinsfile
 
-El siguiente paso fue crear el archivo `Jenkinsfile` en la raíz del proyecto `backend`. Este fichero define todo el flujo CI/CD que Jenkins ejecutará automáticamente.
+El siguiente paso consistió en crear el archivo `Jenkinsfile` en la raíz del proyecto.
 
-El contenido del archivo fue el siguiente:
+Este fichero contiene todas las instrucciones que Jenkins ejecutará automáticamente.
+
+## Jenkinsfile utilizado
 
 ```groovy
 pipeline {
-    agent any // Se ejecuta en el nodo principal de Jenkins
+    agent any
 
     options {
-        disableConcurrentBuilds() // Deshabilita builds concurrentes
-        timestamps() // Muestra marcas de tiempo
-        timeout(time: 5, unit: 'MINUTES') // Timeout de 5 minutos
+        disableConcurrentBuilds()
+        timestamps()
+        timeout(time: 5, unit: 'MINUTES')
     }
 
     environment {
-        FORCE_COLOR = '0' // Variable de entorno numérica
-        NO_COLOR = 'true' // Variable de entorno booleana
+        FORCE_COLOR = '0'
+        NO_COLOR = 'true'
     }
 
     stages {
 
         stage('Audit tools') {
             steps {
-                sh 'node --version' // Muestra la versión de Node.js
+                sh 'node --version'
             }
         }
 
         stage('Install dependencies') {
             steps {
-                sh 'npm install' // Instala las dependencias del proyecto
+                sh 'npm install'
             }
         }
 
         stage('Generate files') {
             steps {
-                sh 'npm run prisma:generate' // Genera archivos automáticos de Prisma
+                sh 'npm run prisma:generate'
             }
         }
 
         stage('Format check') {
             steps {
-                sh 'npm run format:check' // Verifica el formato del código
+                sh 'npm run format:check'
             }
         }
 
         stage('Code quality') {
             steps {
-                sh 'npm run lint' // Ejecuta el análisis de calidad del código
+                sh 'npm run lint'
             }
         }
 
         stage('Type check') {
             steps {
-                sh 'npm run type-check' // Comprueba los tipos TypeScript
+                sh 'npm run type-check'
             }
         }
 
         stage('Tests') {
             steps {
-                sh 'npm run test' // Ejecuta los tests automáticos
+                sh 'npm run test'
             }
         }
 
         stage('Build') {
             steps {
-                sh 'npm run build' // Construye la aplicación
+                sh 'npm run build'
 
-                // Archiva los artefactos generados
                 archiveArtifacts artifacts: 'dist/**', fingerprint: true
             }
         }
@@ -133,133 +136,105 @@ pipeline {
     post {
 
         success {
-            echo 'Pipeline completed successfully!'
+            echo 'Build completed correctly'
         }
 
         failure {
-            echo 'Pipeline failed. Review logs.'
+            echo 'Build failed'
         }
 
         always {
-            cleanWs() // Limpia el workspace al finalizar
+            cleanWs()
         }
     }
 }
 ```
 
-## Subida del Jenkinsfile a GitHub
+---
 
-Una vez creado el archivo, se añadió al repositorio y se subieron los cambios:
+## Subida del Jenkinsfile
+
+Una vez creado el archivo se añadieron los cambios al repositorio:
 
 ```bash
 git add Jenkinsfile
-git commit -m "Add Jenkinsfile"
+git commit -m "Configuración inicial del pipeline"
 git push
 ```
 
 ---
 
-# Paso 3: Configuración del proyecto MultiBranch Pipeline en Jenkins
+# 3. Configuración de Jenkins
 
-Con el repositorio ya preparado, se procedió a configurar Jenkins para ejecutar automáticamente el pipeline definido en el `Jenkinsfile`.
----
-## 1. Asegurarse de que el servidor Jenkins esté corriendo
+## Levantar Jenkins con Docker Compose
 
-Antes de acceder a Jenkins, primero es necesario levantar el servicio utilizando Docker Compose.
-
-Desde la terminal, situándose en la carpeta del proyecto, se ejecutó:
+Para iniciar Jenkins se utilizó Docker Compose:
 
 ```bash
-docker-compose up
+docker compose up
 ```
 
-Tras ejecutar el comando, Docker comenzó a descargar las imágenes necesarias e iniciar el contenedor de Jenkins.
+Tras unos segundos el contenedor quedó operativo.
 
 ---
 
-## 2. Acceder a Jenkins desde el navegador
+## Acceso vía navegador
 
-Una vez que Jenkins terminó de arrancar correctamente, se abrió el navegador web y se accedió a la siguiente dirección:
+Se accedió desde el navegador utilizando:
 
 ```text
 http://localhost:8080
 ```
 
-Desde esta URL se accede a la interfaz web de Jenkins.
-
 ---
 
-## 3. Primer inicio de sesión en Jenkins
+## Obtención de la contraseña inicial
 
-Al acceder por primera vez, Jenkins solicita una contraseña inicial de administrador.
+Durante el primer arranque Jenkins solicita una contraseña temporal.
 
-### Obtener la contraseña desde los logs
-
-En la consola donde se ejecutó Docker Compose, Jenkins muestra una sección similar a la siguiente:
-
-```text
-*************************************************************
-Jenkins initial setup is required.
-An admin user has been created and a password generated.
-*************************************************************
- Please use the following password to proceed to installation:
-jenkins         | [LF]> 
-jenkins         | [LF]> d279ef461986476fa3d027904cdcc3e4
-```
-
-Debajo de ese mensaje aparece la contraseña inicial.
-
-### Obtener la contraseña mediante comando
-
-Si no se dispone de los logs, también es posible obtener la contraseña ejecutando:
+Puede obtenerse desde los logs del contenedor o mediante:
 
 ```bash
 docker compose exec jenkins cat /var/jenkins_home/secrets/initialAdminPassword
 ```
 
-Este comando devuelve el código necesario para desbloquear Jenkins.
+---
+
+## Configuración inicial
+
+Después de introducir la contraseña:
+
+* Se instalaron los plugins recomendados.
+* Se creó el usuario administrador.
+* Se accedió al panel principal de Jenkins.
 
 ---
 
-## 4. Acceder al panel principal de Jenkins
+# 4. Creación del MultiBranch Pipeline
 
-Tras introducir la contraseña inicial:
+Desde la página principal de Jenkins se creó un nuevo proyecto.
 
-1. Jenkins solicitó instalar plugins recomendados.
-2. Se creó un usuario administrador.
-3. Finalmente se accedió al panel principal de Jenkins.
+## Pasos realizados
 
-Por ejemplo, se utilizó el siguiente usuario:
-
-```text
-Usuario: usuario
-Contraseña: usuario
-```
----
-
-## 5. Crear el proyecto MultiBranch Pipeline
-
-Desde el panel principal de Jenkins se realizaron los siguientes pasos:
-
-1. En el menú lateral izquierdo, pulsar sobre:
+1. Pulsar en:
 
 ```text
 New Item
 ```
 
-2. Introducir el nombre del proyecto:
+2. Introducir un nombre para el proyecto:
 
 ```text
-backend-pipeline
+pipeline-backend
 ```
 
-3. Seleccionar la opción:
+3. Seleccionar:
 
 ```text
 Multibranch Pipeline
 ```
 
-4. Pulsar el botón:
+4. Confirmar con:
 
 ```text
 OK
@@ -267,129 +242,133 @@ OK
 
 ---
 
-## 6. Configuración del repositorio GitHub
+# 5. Conexión con GitHub
 
-Dentro de la configuración del proyecto:
+Dentro de la configuración del pipeline:
 
-1. Localizar la sección `Branch Sources`.
-2. Pulsar `Add source`.
-3. Seleccionar `GitHub`.
-4. Introducir la URL HTTPS del repositorio GitHub.
+* En `Branch Sources` se añadió una fuente GitHub.
+* Se indicó la URL HTTPS del repositorio.
 
 Ejemplo:
 
 ```text
-https://github.com/sergiomuca/04-jenkins
+https://github.com/usuario/backend-node
 ```
 
 ---
 
-## 7. Configuración de credenciales
+## Uso de credenciales
 
-Aunque el repositorio es público, se recomendó utilizar un Personal Access Token (PAT) de GitHub configurado en Jenkins como credencial del tipo:
-
-```text
-Username with password
-usuario:usuario
-```
-
-Esto ayuda a evitar problemas de limitación de peticiones (`rate limiting`) de GitHub.
+Aunque el repositorio era público, se añadió un token personal de GitHub para evitar posibles limitaciones de acceso.
 
 ---
 
-## 8. Configuración del Jenkinsfile
+# 6. Configuración del Jenkinsfile
 
-En el apartado `Build Configuration` se configuró:
-
-- Modo:
+En la sección `Build Configuration` se configuró:
 
 ```text
-by Jenkinsfile
+Mode: by Jenkinsfile
 ```
 
-- Script Path:
+y como ruta:
 
 ```text
 Jenkinsfile
 ```
 
-Finalmente se pulsó `Save`.
-
-Tras guardar la configuración, Jenkins realizó automáticamente un escaneo del repositorio, detectó la rama `main` y lanzó la primera ejecución del pipeline.
+Al guardar la configuración Jenkins detectó automáticamente la rama `main` y comenzó la ejecución del pipeline.
 
 ---
 
-# Paso 4: Verificación de resultados
+# 7. Verificación del pipeline
 
-Una vez completada la ejecución del pipeline, se verificaron distintos aspectos del funcionamiento del sistema CI/CD.
+Una vez finalizada la ejecución se revisaron distintos apartados del proyecto.
 
-## Verificación de logs y acciones post-ejecución
+## Consola de salida
 
-Desde `Console Output` y `Pipeline Overview` se comprobó:
+Desde `Console Output` se verificó:
 
-- La correcta ejecución de todas las etapas definidas.
-- La aparición de mensajes de éxito o error según el resultado de la build.
+* Ejecución correcta de las etapas.
+* Instalación de dependencias.
+* Ejecución de tests.
+* Construcción del proyecto.
 
-Mensaje esperado en caso de éxito:
+---
+
+## Mensajes post ejecución
+
+En caso de éxito aparecía:
 
 ```text
-Pipeline completed successfully!
+Build completed correctly
 ```
 
-Mensaje esperado en caso de error:
+En caso de error:
 
 ```text
-Pipeline failed. Review logs.
+Build failed
 ```
 
-También se verificó que el workspace fuese limpiado automáticamente mediante la directiva:
+---
+
+## Limpieza automática
+
+También se comprobó el funcionamiento de:
 
 ```groovy
 cleanWs()
 ```
 
-## Verificación de artefactos generados
+para eliminar automáticamente los archivos temporales del workspace.
 
-Dentro de la ejecución del job (`Build #1`) se accedió a la sección:
+---
+
+## Verificación de artefactos
+
+Dentro del apartado:
 
 ```text
 Build Artifacts
 ```
 
-En esta sección se comprobó:
-
-- El archivado correcto del directorio `dist/`.
-- La presencia del archivo:
-
-```text
-server.mjs
-```
-
-Esto confirmó que Jenkins había construido correctamente la aplicación y almacenado los artefactos generados.
+se comprobó el archivado correcto del contenido generado en `dist/`.
 
 ---
+
 # Capturas
-## Imagen 1
 
-![Imagen 1](Capturas/Imagen1.png)
+## Captura 1
 
----
-
-## Imagen 2
-
-![Imagen 2](Capturas/Imagen2.png)
+![Captura 1](Capturas/Imagen1.png)
 
 ---
 
-## Imagen 3
+## Captura 2
 
-![Imagen 3](Capturas/Imagen3.png)
+![Captura 2](Capturas/Imagen2.png)
 
-## Imagen 4
+---
 
-![Imagen 4](Capturas/Imagen4.png)
+## Captura 3
+
+![Captura 3](Capturas/Imagen3.png)
+
+---
+
+## Captura 4
+
+![Captura 4](Capturas/Imagen4.png)
+
+---
+
 # Conclusiones
 
-Con esta práctica se consiguió implementar correctamente un pipeline CI/CD básico utilizando Jenkins y GitHub sobre una aplicación backend Node.js. Se automatizó la instalación de dependencias, generación de archivos, validación del código, ejecución de pruebas y construcción del proyecto, además del archivado automático de artefactos.
+La práctica permitió montar un pipeline CI/CD funcional utilizando Jenkins junto con GitHub sobre un proyecto Node.js.
+
+Gracias a la automatización configurada mediante el `Jenkinsfile`, Jenkins ejecuta automáticamente tareas de validación, testing y construcción del proyecto cada vez que se producen cambios en el repositorio.
+
+Además, el uso de MultiBranch Pipeline facilita trabajar con distintas ramas y mantener un flujo de trabajo mucho más automatizado y cercano a entornos reales de desarrollo.
+
 
 La integración entre GitHub y Jenkins mediante un proyecto MultiBranch Pipeline permitió que cada cambio subido al repositorio fuese detectado y ejecutado automáticamente, facilitando así un flujo de trabajo más profesional y automatizado.
